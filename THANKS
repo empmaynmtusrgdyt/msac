@@ -1,0 +1,11 @@
+THANKS for msac (Marth Scoobert’s Arithmetic Coder)
+
+msac is built upon ideas and algorithms established in the literature on
+arithmetic coding and lossless data compression. Thank you to the authors
+and researchers whose work made this implementation possible:
+
+* Ian H. Witten, Radford M. Neal, and John G. Cleary, for their foundational
+  work on arithmetic coding for data compression (CACM, 1987).
+
+If you feel your contribution or work was overlooked, please let the
+author know.
