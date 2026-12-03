@@ -1,29 +1,12 @@
-#include "include/cli_output.hpp"
+#include "include/cli_arg_parser.hpp"
 
 using namespace std;
 
 int main(int argc, char* argv[]){
-    if(argc < 2){
-        print_try_help("missing operand");
-        return EXIT_FAILURE;
-    }
+    struct cli_flags flags;
+    bool should_exit = false;
 
-    string_view arg = argv[1];
+    if(!parse_flags(argc, argv, flags, should_exit)) return EXIT_FAILURE;
 
-    if(arg == "--help" || arg == "-h"){
-        print_help_flag();
-        return EXIT_SUCCESS;
-    }
-
-    else if(arg == "--version" || arg == "-v"){
-        print_version_flag();
-        return EXIT_SUCCESS;
-    }
-
-    else{
-        print_try_help("invalid argument");
-        return EXIT_FAILURE;
-    }
-
-    return EXIT_SUCCESS;
+    if(should_exit) return EXIT_SUCCESS;
 }
