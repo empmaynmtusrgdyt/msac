@@ -31,4 +31,4 @@ void finish_encode(struct coder_state &state, struct bit_writer_state &output); 
 
 void init_decoder(struct decoder_state &state, struct bit_reader_state &input); // инициализация декодера
 
-int decode_symbol(struct decoder_state &state, struct static_model &m,struct bit_reader_state &input); // декодирование символа
+int decode_symbol(struct decoder_state &state, struct static_model &model,struct bit_reader_state &input); // декодирование символа
