@@ -76,6 +76,8 @@ bool parse_flags(int argc, char* argv[], struct cli_flags &flags, bool &should_e
     should_exit = false;
     flags.which_mode = 0;
     flags.which_model = 0;
+    flags.input_path = {};
+    flags.output_path = {};
 
     if(argc < 2){
         print_try_help("missing operand");
@@ -113,6 +115,21 @@ bool parse_flags(int argc, char* argv[], struct cli_flags &flags, bool &should_e
         print_try_help("missing model (--static/-s or --adaptive/-a)");
         return false;
     }
+
+    int positional_args_count = argc - optind;
+    
+    if(positional_args_count < 2){
+        print_try_help("missing input or output file");
+        return false;
+    }
+
+    if(positional_args_count > 2){
+        print_try_help("too many file operands");
+        return false;
+    }
+
+    flags.input_path = argv[optind];
+    flags.output_path = argv[optind + 1];
 
     return true;
 }
