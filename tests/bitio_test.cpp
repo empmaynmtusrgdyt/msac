@@ -33,5 +33,5 @@ int main(){
         assert(output_bits[i] == 0);
     }
     cout << "All bitio tests passed!" << endl;
-    return 0;
+    return EXIT_SUCCESS;
 }

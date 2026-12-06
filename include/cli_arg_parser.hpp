@@ -5,13 +5,13 @@
 #include <getopt.h>
 
 constexpr std::string_view PROGRAM_NAME = "msac"; 
-constexpr std::string_view PROGRAM_VERSION = "0.0.1";
+constexpr std::string_view PROGRAM_VERSION = "0.1.0";
 
 struct cli_flags{
     char which_mode = 0; // encode or decore
     char which_model = 0; // static or adaptive
-    std::string_view input_path = {}; // для входного потока (файла)
-    std::string_view output_path = {}; // для выходного потока (файла)
+    std::string input_path; // для входного потока (файла)
+    std::string output_path; // для выходного потока (файла)
 };
 
 void print_version_flag();
