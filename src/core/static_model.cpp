@@ -26,7 +26,7 @@ int find_symbol(struct static_model &m, uint32_t target){
         int mid = low + (high - low) / 2;
         if(m.cum[mid] <= target && target < m.cum[mid + 1]) return mid;
         else if(target < m.cum[mid]) high = mid - 1;
-        else if(target > m.cum[mid]) low = mid + 1;
+        else low = mid + 1;
     }
     return -1;
 }
