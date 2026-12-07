@@ -11,25 +11,42 @@ int main(int argc, char* argv[]){
 
     if(should_exit) return EXIT_SUCCESS;
 
-    if(flags.which_model == 'a'){
-        cerr << "Error: adaptive model is not supported yet\n";
-        return EXIT_FAILURE;
-    }
-
-    if(flags.which_mode == 'e'){
-        if(!run_encode(flags.input_path, flags.output_path)){
+    if(flags.which_model == 's'){ // статическая
+        if(flags.which_mode == 'e'){ // кодирование
+            if(!run_encode(flags.input_path, flags.output_path)){
+                return EXIT_FAILURE;
+            }
+        }
+        else if(flags.which_mode == 'd'){ // декодирование
+            if(!run_decode(flags.input_path, flags.output_path)){
+                return EXIT_FAILURE;
+            }
+        }
+        else{
+            cerr << "Error: unknown mode\n";
             return EXIT_FAILURE;
         }
     }
-
-    else if(flags.which_mode == 'd'){
-        if(!run_decode(flags.input_path, flags.output_path)){
+    
+    else if(flags.which_model == 'a'){ // адаптивная
+        if(flags.which_mode == 'e'){ // кодирование
+            if(!run_encode_ad(flags.input_path, flags.output_path)){
+                return EXIT_FAILURE;
+            }
+        }
+        else if(flags.which_mode == 'd'){ // декодирование
+            if(!run_decode_ad(flags.input_path, flags.output_path)){
+                return EXIT_FAILURE;
+            }
+        }
+        else{
+            cerr << "Error: unknown mode\n";
             return EXIT_FAILURE;
         }
     }
 
     else{
-        cerr << "Error: unknown mode\n";
+        cerr << "Error: unknown model\n";
         return EXIT_FAILURE;
     }
 
