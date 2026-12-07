@@ -1,6 +1,8 @@
 #pragma once
 #include "bitio.hpp"
 #include "static_model.hpp"
+#include "adaptive_model.hpp"
+
 #include <iostream>
 #include <cstdint>
 
@@ -31,4 +33,8 @@ void finish_encode(struct coder_state &state, struct bit_writer_state &output); 
 
 void init_decoder(struct decoder_state &state, struct bit_reader_state &input); // инициализация декодера
 
-int decode_symbol(struct decoder_state &state, struct static_model &model,struct bit_reader_state &input); // декодирование символа
+int decode_symbol(struct decoder_state &state, struct static_model &model, struct bit_reader_state &input); // декодирование символа
+
+void encode_ad_symbol(struct coder_state &state, struct adaptive_model &model, int symbol, struct bit_writer_state &output); // кодирование символа адаптивной моделью
+
+int decode_ad_symbol(struct decoder_state &state, struct adaptive_model &model, struct bit_reader_state &input); // декодирование символа адаптивной моделью

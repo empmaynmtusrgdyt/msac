@@ -1,6 +1,6 @@
 #pragma once
-#include "include/static_model.hpp"
-#include "include/arithmetic_coder.hpp"
+#include "static_model.hpp"
+#include "arithmetic_coder.hpp"
 
 struct adaptive_model{
     uint32_t freq[NUM_OF_SYMBOLS] = {0}; // частоты символов

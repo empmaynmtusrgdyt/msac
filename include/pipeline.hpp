@@ -1,8 +1,8 @@
 #pragma once
-#include "include/arithmetic_coder.hpp"
-#include "include/static_model.hpp"
-#include "include/adaptive_model.hpp"
-#include "include/bitio.hpp"
+#include "arithmetic_coder.hpp"
+#include "static_model.hpp"
+#include "adaptive_model.hpp"
+#include "bitio.hpp"
 #include <iostream>
 #include <string>
 #include <fstream>
