@@ -5,7 +5,7 @@
 #include <getopt.h>
 
 constexpr std::string_view PROGRAM_NAME = "msac"; 
-constexpr std::string_view PROGRAM_VERSION = "0.1.0";
+constexpr std::string_view PROGRAM_VERSION = "0.2.0";
 
 struct cli_flags{
     char which_mode = 0; // encode or decore
