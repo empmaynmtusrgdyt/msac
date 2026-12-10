@@ -14,7 +14,10 @@ SRCS := $(shell find src -name '*.cpp')
 OBJS := $(SRCS:src/%.cpp=$(BUILD_DIR)/%.o)
 DEPS := $(OBJS:.o=.d)
 
-.PHONY: all clean rebuild test-s test-a test-seed gen
+BENCH_SCRIPT := scripts/benchmark.py
+PYTHON := $(if $(wildcard /opt/homebrew/bin/python3),/opt/homebrew/bin/python3,python3)
+
+.PHONY: all clean rebuild test-s test-a test-seed gen benchmark
 
 all: $(TARGET)
 
@@ -82,6 +85,9 @@ test-seed: all $(GEN_TARGET)
 			echo ""; \
 		done; \
 	} | tee $(REPORT_FILE)
+
+benchmark: all $(GEN_TARGET)
+	$(PYTHON) $(BENCH_SCRIPT)
 
 -include $(DEPS)
 

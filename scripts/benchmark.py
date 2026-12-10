@@ -35,6 +35,12 @@ def calc_entropy(data: bytes) -> float:
     return -sum((c / total) * math.log2(c / total) for c in counts.values())
 
 
+def calc_mbps(mb: float, avg_ms: float) -> float:
+    if avg_ms <= 0:
+        return 0.0
+    return round(mb / (avg_ms / 1000.0), 2)
+
+
 def run_with_time_and_rss(cmd: list[str]) -> tuple[float, int]:
     t0 = time.perf_counter()
     res = subprocess.run(
@@ -119,8 +125,11 @@ def measure_one(kind: str, label: str, path: Path) -> dict:
     mb = size / (1024 * 1024)
 
     st_enc_avg = sum(st_enc) / RUNS
+    st_dec_avg = sum(st_d_times) / RUNS
     ad_enc_avg = sum(ad_enc) / RUNS
+    ad_dec_avg = sum(ad_d_times) / RUNS
     z_enc_avg = sum(z_enc) / RUNS
+    z_dec_avg = sum(z_dec) / RUNS
 
     return {
         "kind": kind,
@@ -131,21 +140,67 @@ def measure_one(kind: str, label: str, path: Path) -> dict:
         "static_bytes": st_size,
         "static_ratio": round(size / st_size, 4),
         "static_enc_ms": round(st_enc_avg, 2),
-        "static_dec_ms": round(sum(st_d_times) / RUNS, 2),
-        "static_mbps": round(mb / (st_enc_avg / 1000.0), 2),
+        "static_dec_ms": round(st_dec_avg, 2),
+        "static_enc_mbps": calc_mbps(mb, st_enc_avg),
+        "static_dec_mbps": calc_mbps(mb, st_dec_avg),
         "static_rss_kb": round(max(st_rss) / 1024.0, 1),
         "adapt_bytes": ad_size,
         "adapt_ratio": round(size / ad_size, 4),
         "adapt_enc_ms": round(ad_enc_avg, 2),
-        "adapt_dec_ms": round(sum(ad_d_times) / RUNS, 2),
-        "adapt_mbps": round(mb / (ad_enc_avg / 1000.0), 2),
+        "adapt_dec_ms": round(ad_dec_avg, 2),
+        "adapt_enc_mbps": calc_mbps(mb, ad_enc_avg),
+        "adapt_dec_mbps": calc_mbps(mb, ad_dec_avg),
         "adapt_rss_kb": round(max(ad_rss) / 1024.0, 1),
         "zlib_bytes": z_size,
         "zlib_ratio": round(size / z_size, 4),
         "zlib_enc_ms": round(z_enc_avg, 2),
-        "zlib_dec_ms": round(sum(z_dec) / RUNS, 2),
-        "zlib_mbps": round(mb / (z_enc_avg / 1000.0), 2),
+        "zlib_dec_ms": round(z_dec_avg, 2),
+        "zlib_enc_mbps": calc_mbps(mb, z_enc_avg),
+        "zlib_dec_mbps": calc_mbps(mb, z_dec_avg),
     }
+
+
+def save_speed_csv(rows: list[dict]) -> Path:
+    speed_file = DOCS_DIR / "speed_comparison.csv"
+    fieldnames = [
+        "kind",
+        "label",
+        "orig_bytes",
+        "static_enc_ms",
+        "static_dec_ms",
+        "static_enc_mbps",
+        "static_dec_mbps",
+        "adapt_enc_ms",
+        "adapt_dec_ms",
+        "adapt_enc_mbps",
+        "adapt_dec_mbps",
+        "zlib_enc_ms",
+        "zlib_dec_ms",
+        "zlib_enc_mbps",
+        "zlib_dec_mbps",
+    ]
+    with speed_file.open("w", newline="", encoding="utf-8") as out:
+        writer = csv.DictWriter(out, fieldnames=fieldnames, extrasaction="ignore")
+        writer.writeheader()
+        writer.writerows(rows)
+    return speed_file
+
+
+def print_speed_table(rows: list[dict]) -> None:
+    print("\nСравнение скорости кодирования / декодирования (МБ/с):")
+    print(
+        f"{'Набор':24s} | "
+        f"{'Static enc/dec':>15s} | "
+        f"{'Adapt enc/dec':>15s} | "
+        f"{'zlib enc/dec':>17s}"
+    )
+    print("-" * 82)
+    for r in rows:
+        name = f"{r['kind']} {r['label']}"
+        st_pair = f"{r['static_enc_mbps']:.2f}/{r['static_dec_mbps']:.2f}"
+        ad_pair = f"{r['adapt_enc_mbps']:.2f}/{r['adapt_dec_mbps']:.2f}"
+        z_pair = f"{r['zlib_enc_mbps']:.2f}/{r['zlib_dec_mbps']:.2f}"
+        print(f"{name:24s} | {st_pair:>15s} | {ad_pair:>15s} | {z_pair:>17s}")
 
 
 def draw_plots(rows: list[dict]) -> None:
@@ -195,6 +250,33 @@ def draw_plots(rows: list[dict]) -> None:
     plt.legend()
     plt.tight_layout()
     plt.savefig(DOCS_DIR / "compression_comparison.png", dpi=200)
+
+    fig, axes = plt.subplots(1, 2, figsize=(12, 5))
+    w2 = 0.25
+
+    axes[0].bar([i - w2 for i in x], [r["static_enc_mbps"] for r in last_per_kind], w2, label="msac Static")
+    axes[0].bar(x, [r["adapt_enc_mbps"] for r in last_per_kind], w2, label="msac Adaptive")
+    axes[0].bar([i + w2 for i in x], [r["zlib_enc_mbps"] for r in last_per_kind], w2, label="zlib")
+    axes[0].set_xticks(x, titles)
+    axes[0].set_ylabel("Скорость, МБ/с")
+    axes[0].set_title("Скорость кодирования (enc)")
+    axes[0].set_yscale("log")
+    axes[0].grid(True, axis="y", linestyle="--", alpha=0.5)
+    axes[0].legend()
+
+    axes[1].bar([i - w2 for i in x], [r["static_dec_mbps"] for r in last_per_kind], w2, label="msac Static")
+    axes[1].bar(x, [r["adapt_dec_mbps"] for r in last_per_kind], w2, label="msac Adaptive")
+    axes[1].bar([i + w2 for i in x], [r["zlib_dec_mbps"] for r in last_per_kind], w2, label="zlib")
+    axes[1].set_xticks(x, titles)
+    axes[1].set_ylabel("Скорость, МБ/с")
+    axes[1].set_title("Скорость декодирования (dec)")
+    axes[1].set_yscale("log")
+    axes[1].grid(True, axis="y", linestyle="--", alpha=0.5)
+    axes[1].legend()
+
+    plt.tight_layout()
+    plt.savefig(DOCS_DIR / "speed_comparison.png", dpi=200)
+    
     plt.close()
 
 
@@ -230,9 +312,11 @@ def main() -> None:
         writer.writeheader()
         writer.writerows(rows)
 
+    speed_file = save_speed_csv(rows)
     draw_plots(rows)
     shutil.rmtree(TMP_DIR, ignore_errors=True)
-    print(f"Готово: {csv_file} и графики в {DOCS_DIR}")
+    print_speed_table(rows)
+    print(f"\nГотово: {csv_file}, {speed_file} и графики в {DOCS_DIR}")
 
 
 if __name__ == "__main__":
