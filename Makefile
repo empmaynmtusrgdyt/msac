@@ -14,9 +14,11 @@ SRCS := $(shell find src -name '*.cpp')
 OBJS := $(SRCS:src/%.cpp=$(BUILD_DIR)/%.o)
 DEPS := $(OBJS:.o=.d)
 
-.PHONY: all clean rebuild test-s test-a test-seed
+.PHONY: all clean rebuild test-s test-a test-seed gen
 
 all: $(TARGET)
+
+gen: $(GEN_TARGET)
 
 $(TARGET): $(OBJS)
 	$(CXX) $(CXXFLAGS) -o $@ $^
