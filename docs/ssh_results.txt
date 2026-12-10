@@ -1,0 +1,200 @@
+SSH log compression benchmark report
+Date: 2026-12-10 12:48:06
+Line counts: 1000 5000 10000 50000 100000 500000 1000000
+
+==========================================
+Lines: 1000
+==========================================
+[static model]
+[static, encoding]
+Size before: 95475 bytes
+Size after: 74439 bytes
+Compression factor: 1.2826
+Execution time: 11.07 ms
+[static, decoding]
+Size before: 74439 bytes
+Size after: 95475 bytes
+Compression factor: 0.7797
+Execution time: 16.61 ms
+verify static: OK
+[adaptive model]
+[adaptive, encoding]
+Size before: 95475 bytes
+Size after: 58621 bytes
+Compression factor: 1.6287
+Execution time: 21.04 ms
+[adaptive, decoding]
+Size before: 58621 bytes
+Size after: 95475 bytes
+Compression factor: 0.6140
+Execution time: 24.02 ms
+verify adaptive: OK
+
+==========================================
+Lines: 5000
+==========================================
+[static model]
+[static, encoding]
+Size before: 477591 bytes
+Size after: 372336 bytes
+Compression factor: 1.2827
+Execution time: 36.64 ms
+[static, decoding]
+Size before: 372336 bytes
+Size after: 477591 bytes
+Compression factor: 0.7796
+Execution time: 67.33 ms
+verify static: OK
+[adaptive model]
+[adaptive, encoding]
+Size before: 477591 bytes
+Size after: 292442 bytes
+Compression factor: 1.6331
+Execution time: 98.81 ms
+[adaptive, decoding]
+Size before: 292442 bytes
+Size after: 477591 bytes
+Compression factor: 0.6123
+Execution time: 120.28 ms
+verify adaptive: OK
+
+==========================================
+Lines: 10000
+==========================================
+[static model]
+[static, encoding]
+Size before: 955359 bytes
+Size after: 744599 bytes
+Compression factor: 1.2831
+Execution time: 74.39 ms
+[static, decoding]
+Size before: 744599 bytes
+Size after: 955359 bytes
+Compression factor: 0.7794
+Execution time: 129.86 ms
+verify static: OK
+[adaptive model]
+[adaptive, encoding]
+Size before: 955359 bytes
+Size after: 584746 bytes
+Compression factor: 1.6338
+Execution time: 198.44 ms
+[adaptive, decoding]
+Size before: 584746 bytes
+Size after: 955359 bytes
+Compression factor: 0.6121
+Execution time: 242.83 ms
+verify adaptive: OK
+
+==========================================
+Lines: 50000
+==========================================
+[static model]
+[static, encoding]
+Size before: 4779474 bytes
+Size after: 3724167 bytes
+Compression factor: 1.2834
+Execution time: 381.61 ms
+[static, decoding]
+Size before: 3724167 bytes
+Size after: 4779474 bytes
+Compression factor: 0.7792
+Execution time: 662.25 ms
+verify static: OK
+[adaptive model]
+[adaptive, encoding]
+Size before: 4779474 bytes
+Size after: 2924252 bytes
+Compression factor: 1.6344
+Execution time: 992.69 ms
+[adaptive, decoding]
+Size before: 2924252 bytes
+Size after: 4779474 bytes
+Compression factor: 0.6118
+Execution time: 1217.39 ms
+verify adaptive: OK
+
+==========================================
+Lines: 100000
+==========================================
+[static model]
+[static, encoding]
+Size before: 9557851 bytes
+Size after: 7446850 bytes
+Compression factor: 1.2835
+Execution time: 781.24 ms
+[static, decoding]
+Size before: 7446850 bytes
+Size after: 9557851 bytes
+Compression factor: 0.7791
+Execution time: 1310.49 ms
+verify static: OK
+[adaptive model]
+[adaptive, encoding]
+Size before: 9557851 bytes
+Size after: 5847473 bytes
+Compression factor: 1.6345
+Execution time: 1997.42 ms
+[adaptive, decoding]
+Size before: 5847473 bytes
+Size after: 9557851 bytes
+Compression factor: 0.6118
+Execution time: 2443.71 ms
+verify adaptive: OK
+
+==========================================
+Lines: 500000
+==========================================
+[static model]
+[static, encoding]
+Size before: 47795510 bytes
+Size after: 37238509 bytes
+Compression factor: 1.2835
+Execution time: 3835.54 ms
+[static, decoding]
+Size before: 37238509 bytes
+Size after: 47795510 bytes
+Compression factor: 0.7791
+Execution time: 6622.90 ms
+verify static: OK
+[adaptive model]
+[adaptive, encoding]
+Size before: 47795510 bytes
+Size after: 29241531 bytes
+Compression factor: 1.6345
+Execution time: 10109.42 ms
+[adaptive, decoding]
+Size before: 29241531 bytes
+Size after: 47795510 bytes
+Compression factor: 0.6118
+Execution time: 12383.18 ms
+verify adaptive: OK
+
+==========================================
+Lines: 1000000
+==========================================
+[static model]
+[static, encoding]
+Size before: 95585414 bytes
+Size after: 74470989 bytes
+Compression factor: 1.2835
+Execution time: 7775.96 ms
+[static, decoding]
+Size before: 74470989 bytes
+Size after: 95585414 bytes
+Compression factor: 0.7791
+Execution time: 13409.66 ms
+verify static: OK
+[adaptive model]
+[adaptive, encoding]
+Size before: 95585414 bytes
+Size after: 58477684 bytes
+Compression factor: 1.6346
+Execution time: 20395.50 ms
+[adaptive, decoding]
+Size before: 58477684 bytes
+Size after: 95585414 bytes
+Compression factor: 0.6118
+Execution time: 24861.43 ms
+verify adaptive: OK
+
