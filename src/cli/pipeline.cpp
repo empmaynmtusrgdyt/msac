@@ -1,8 +1,14 @@
 #include "include/pipeline.hpp"
+#include "include/summary.hpp"
+#include <chrono>
+#include <filesystem>
+#include <system_error>
 
 using namespace std;
 
 bool run_encode(std::string input_path, std::string output_path){
+    const auto start_time = chrono::steady_clock::now(); // время начала работы программы
+
     ifstream in(input_path, std::ios::binary); // открыли для чтения
     if(!in.is_open()){
         cerr << "Error: cannot open input file: " << input_path << endl;
@@ -47,10 +53,31 @@ bool run_encode(std::string input_path, std::string output_path){
             return false;
     }
 
+    in.close();
+    out.close();
+
+    const auto end_time = chrono::steady_clock::now(); // время окончания работы программы
+    const double execution_time = chrono::duration<double, std::milli>(end_time - start_time).count(); // меряем время работы программы 
+
+    error_code ec_in;
+    error_code ec_out;
+    const uintmax_t size_in = filesystem::file_size(input_path, ec_in);
+    const uintmax_t size_out = filesystem::file_size(output_path, ec_out);
+
+    struct summary_state s;
+    s.model = "static";
+    s.mode = "encoding";
+    s.size_before = ec_in ? 0 : size_in;
+    s.size_after = ec_out ? 0 : size_out;
+    s.execution_time = execution_time;
+    print_summary(s);
+
     return true;
 }
 
 bool run_decode(std::string input_path, std::string output_path){
+    const auto start_time = chrono::steady_clock::now(); // время начала работы программы
+
     ifstream in(input_path, std::ios::binary); // открыли для чтения
     if(!in.is_open()){
         cerr << "Error: cannot open input file: " << input_path << endl;
@@ -91,6 +118,25 @@ bool run_decode(std::string input_path, std::string output_path){
             return false;
         }
     }
+
+    in.close();
+    out.close();
+
+    const auto end_time = chrono::steady_clock::now(); // время окончания работы программы
+    const double execution_time = chrono::duration<double, std::milli>(end_time - start_time).count(); // меряем время работы программы 
+
+    error_code ec_in;
+    error_code ec_out;
+    const uintmax_t size_in = filesystem::file_size(input_path, ec_in);
+    const uintmax_t size_out = filesystem::file_size(output_path, ec_out);
+
+    struct summary_state s;
+    s.model = "static";
+    s.mode = "decoding";
+    s.size_before = ec_in ? 0 : size_in;
+    s.size_after = ec_out ? 0 : size_out;
+    s.execution_time = execution_time;
+    print_summary(s);
 
     return true;
 }
