@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import time
 import zlib
+import gzip
 from collections import Counter
 from pathlib import Path
 
@@ -25,6 +26,40 @@ RUNS = 3
 SEED = 8
 
 TEXT_FILE = ROOT / "docs" / "the-gold-bug.txt"
+
+CSV_HEADERS = {
+    "kind": "Тип данных",
+    "label": "Размер набора",
+    "orig_bytes": "Исходный размер (Б)",
+    "entropy_bpb": "Энтропия (бит/байт)",
+    "shannon_ratio": "Коэффициент по Шеннону",
+    "static_bytes": "Статическая модель: Размер после сжатия (Б)",
+    "static_ratio": "Статическая модель: Коэффициент сжатия",
+    "static_enc_ms": "Статическая модель: Время кодирования (мс)",
+    "static_dec_ms": "Статическая модель: Время декодирования (мс)",
+    "static_enc_mbps": "Статическая модель: Скорость кодирования (МиБ/с)",
+    "static_dec_mbps": "Статическая модель: Скорость декодирования (МиБ/с)",
+    "static_rss_kb": "Статическая модель: Пиковая память (КиБ)",
+    "adapt_bytes": "Адаптивная модель: Размер после сжатия (Б)",
+    "adapt_ratio": "Адаптивная модель: Коэффициент сжатия",
+    "adapt_enc_ms": "Адаптивная модель: Время кодирования (мс)",
+    "adapt_dec_ms": "Адаптивная модель: Время декодирования (мс)",
+    "adapt_enc_mbps": "Адаптивная модель: Скорость кодирования (МиБ/с)",
+    "adapt_dec_mbps": "Адаптивная модель: Скорость декодирования (МиБ/с)",
+    "adapt_rss_kb": "Адаптивная модель: Пиковая память (КиБ)",
+    "zlib_bytes": "zlib: Размер после сжатия (Б)",
+    "zlib_ratio": "zlib: Коэффициент сжатия",
+    "zlib_enc_ms": "zlib: Время кодирования (мс)",
+    "zlib_dec_ms": "zlib: Время декодирования (мс)",
+    "zlib_enc_mbps": "zlib: Скорость кодирования (МиБ/с)",
+    "zlib_dec_mbps": "zlib: Скорость декодирования (МиБ/с)",
+    "gzip_bytes": "gzip: Размер после сжатия (Б)",
+    "gzip_ratio": "gzip: Коэффициент сжатия",
+    "gzip_enc_ms": "gzip: Время кодирования (мс)",
+    "gzip_dec_ms": "gzip: Время декодирования (мс)",
+    "gzip_enc_mbps": "gzip: Скорость кодирования (МиБ/с)",
+    "gzip_dec_mbps": "gzip: Скорость декодирования (МиБ/с)",
+}
 
 
 def calc_entropy(data: bytes) -> float:
@@ -119,9 +154,24 @@ def measure_one(kind: str, label: str, path: Path) -> dict:
         z_dec.append((time.perf_counter() - t0) * 1000.0)
         assert restored == raw
 
+    gz_enc, gz_dec = [], []
+    gz_data = b""
+
+    for _ in range(RUNS):
+        t0 = time.perf_counter()
+        gz_data = gzip.compress(raw, compresslevel=6, mtime=0)
+        gz_enc.append((time.perf_counter() - t0) * 1000.0)
+
+        t0 = time.perf_counter()
+        restored = gzip.decompress(gz_data)
+        gz_dec.append((time.perf_counter() - t0) * 1000.0)
+
+        assert restored == raw
+
     st_size = st_bin.stat().st_size
     ad_size = ad_bin.stat().st_size
     z_size = len(z_data)
+    gz_size = len(gz_data)
     mb = size / (1024 * 1024)
 
     st_enc_avg = sum(st_enc) / RUNS
@@ -130,6 +180,8 @@ def measure_one(kind: str, label: str, path: Path) -> dict:
     ad_dec_avg = sum(ad_d_times) / RUNS
     z_enc_avg = sum(z_enc) / RUNS
     z_dec_avg = sum(z_dec) / RUNS
+    gz_enc_avg = sum(gz_enc) / RUNS
+    gz_dec_avg = sum(gz_dec) / RUNS
 
     return {
         "kind": kind,
@@ -157,6 +209,12 @@ def measure_one(kind: str, label: str, path: Path) -> dict:
         "zlib_dec_ms": round(z_dec_avg, 2),
         "zlib_enc_mbps": calc_mbps(mb, z_enc_avg),
         "zlib_dec_mbps": calc_mbps(mb, z_dec_avg),
+        "gzip_bytes": gz_size,
+        "gzip_ratio": round(size / gz_size, 4),
+        "gzip_enc_ms": round(gz_enc_avg, 2),
+        "gzip_dec_ms": round(gz_dec_avg, 2),
+        "gzip_enc_mbps": calc_mbps(mb, gz_enc_avg),
+        "gzip_dec_mbps": calc_mbps(mb, gz_dec_avg),
     }
 
 
@@ -178,29 +236,35 @@ def save_speed_csv(rows: list[dict]) -> Path:
         "zlib_dec_ms",
         "zlib_enc_mbps",
         "zlib_dec_mbps",
+        "gzip_enc_ms",
+        "gzip_dec_ms",
+        "gzip_enc_mbps",
+        "gzip_dec_mbps",
     ]
     with speed_file.open("w", newline="", encoding="utf-8") as out:
         writer = csv.DictWriter(out, fieldnames=fieldnames, extrasaction="ignore")
-        writer.writeheader()
+        writer.writerow({key: CSV_HEADERS[key] for key in writer.fieldnames})
         writer.writerows(rows)
     return speed_file
 
 
 def print_speed_table(rows: list[dict]) -> None:
-    print("\nСравнение скорости кодирования / декодирования (МБ/с):")
+    print("\nСравнение скорости кодирования / декодирования (МиБ/с):")
     print(
         f"{'Набор':24s} | "
-        f"{'Static enc/dec':>15s} | "
-        f"{'Adapt enc/dec':>15s} | "
-        f"{'zlib enc/dec':>17s}"
+        f"{'Стат. код./дек.':>17s} | "
+        f"{'Адапт. код./дек.':>17s} | "
+        f"{'zlib код./дек.':>17s} | "
+        f"{'gzip код./дек.':>17s}"
     )
-    print("-" * 82)
+    print("-" * 104)
     for r in rows:
         name = f"{r['kind']} {r['label']}"
         st_pair = f"{r['static_enc_mbps']:.2f}/{r['static_dec_mbps']:.2f}"
         ad_pair = f"{r['adapt_enc_mbps']:.2f}/{r['adapt_dec_mbps']:.2f}"
         z_pair = f"{r['zlib_enc_mbps']:.2f}/{r['zlib_dec_mbps']:.2f}"
-        print(f"{name:24s} | {st_pair:>15s} | {ad_pair:>15s} | {z_pair:>17s}")
+        gz_pair = f"{r['gzip_enc_mbps']:.2f}/{r['gzip_dec_mbps']:.2f}"
+        print(f"{name:24s} | {st_pair:>17s} | {ad_pair:>17s} | {z_pair:>17s} | {gz_pair:>17s}")
 
 
 def draw_plots(rows: list[dict]) -> None:
@@ -237,12 +301,13 @@ def draw_plots(rows: list[dict]) -> None:
     last_per_kind = [[r for r in rows if r["kind"] == k][-1] for k in kinds]
 
     x = list(range(len(kinds)))
-    w = 0.2
+    w = 0.16
     plt.figure(figsize=(9, 5.5))
-    plt.bar([i - 1.5 * w for i in x], [r["static_ratio"] for r in last_per_kind], w, label="msac Static")
-    plt.bar([i - 0.5 * w for i in x], [r["adapt_ratio"] for r in last_per_kind], w, label="msac Adaptive")
-    plt.bar([i + 0.5 * w for i in x], [r["shannon_ratio"] for r in last_per_kind], w, label="Шеннон")
-    plt.bar([i + 1.5 * w for i in x], [r["zlib_ratio"] for r in last_per_kind], w, label="zlib")
+    plt.bar([i - 2 * w for i in x], [r["static_ratio"] for r in last_per_kind], w, label="msac Static")
+    plt.bar([i - w for i in x], [r["adapt_ratio"] for r in last_per_kind], w, label="msac Adaptive")
+    plt.bar(x, [r["shannon_ratio"] for r in last_per_kind], w, label="Шеннон")
+    plt.bar([i + w for i in x], [r["zlib_ratio"] for r in last_per_kind], w, label="zlib")
+    plt.bar([i + 2 * w for i in x], [r["gzip_ratio"] for r in last_per_kind], w, label="gzip")
     plt.xticks(x, titles)
     plt.ylabel("Коэффициент сжатия")
     plt.title("Сравнение сжатия на разных типах данных")
@@ -252,11 +317,12 @@ def draw_plots(rows: list[dict]) -> None:
     plt.savefig(DOCS_DIR / "compression_comparison.png", dpi=200)
 
     fig, axes = plt.subplots(1, 2, figsize=(12, 5))
-    w2 = 0.25
+    w2 = 0.2
 
-    axes[0].bar([i - w2 for i in x], [r["static_enc_mbps"] for r in last_per_kind], w2, label="msac Static")
-    axes[0].bar(x, [r["adapt_enc_mbps"] for r in last_per_kind], w2, label="msac Adaptive")
-    axes[0].bar([i + w2 for i in x], [r["zlib_enc_mbps"] for r in last_per_kind], w2, label="zlib")
+    axes[0].bar([i - 1.5 * w2 for i in x], [r["static_enc_mbps"] for r in last_per_kind], w2, label="msac Static")
+    axes[0].bar([i - 0.5 * w2 for i in x], [r["adapt_enc_mbps"] for r in last_per_kind], w2, label="msac Adaptive")
+    axes[0].bar([i + 0.5 * w2 for i in x], [r["zlib_enc_mbps"] for r in last_per_kind], w2, label="zlib")
+    axes[0].bar([i + 1.5 * w2 for i in x], [r["gzip_enc_mbps"] for r in last_per_kind], w2, label="gzip")
     axes[0].set_xticks(x, titles)
     axes[0].set_ylabel("Скорость, МБ/с")
     axes[0].set_title("Скорость кодирования (enc)")
@@ -264,9 +330,10 @@ def draw_plots(rows: list[dict]) -> None:
     axes[0].grid(True, axis="y", linestyle="--", alpha=0.5)
     axes[0].legend()
 
-    axes[1].bar([i - w2 for i in x], [r["static_dec_mbps"] for r in last_per_kind], w2, label="msac Static")
-    axes[1].bar(x, [r["adapt_dec_mbps"] for r in last_per_kind], w2, label="msac Adaptive")
-    axes[1].bar([i + w2 for i in x], [r["zlib_dec_mbps"] for r in last_per_kind], w2, label="zlib")
+    axes[1].bar([i - 1.5 * w2 for i in x], [r["static_dec_mbps"] for r in last_per_kind], w2, label="msac Static")
+    axes[1].bar([i - 0.5 * w2 for i in x], [r["adapt_dec_mbps"] for r in last_per_kind], w2, label="msac Adaptive")
+    axes[1].bar([i + 0.5 * w2 for i in x], [r["zlib_dec_mbps"] for r in last_per_kind], w2, label="zlib")
+    axes[1].bar([i + 1.5 * w2 for i in x], [r["gzip_dec_mbps"] for r in last_per_kind], w2, label="gzip")
     axes[1].set_xticks(x, titles)
     axes[1].set_ylabel("Скорость, МБ/с")
     axes[1].set_title("Скорость декодирования (dec)")
@@ -309,7 +376,7 @@ def main() -> None:
     csv_file = DOCS_DIR / "benchmark_summary.csv"
     with csv_file.open("w", newline="", encoding="utf-8") as out:
         writer = csv.DictWriter(out, fieldnames=list(rows[0].keys()))
-        writer.writeheader()
+        writer.writerow({key: CSV_HEADERS[key] for key in writer.fieldnames})
         writer.writerows(rows)
 
     speed_file = save_speed_csv(rows)
